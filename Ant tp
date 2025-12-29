@@ -1,6 +1,6 @@
 -- 🔒 ANTI TELEPORT FULL (Persistente após morte / reset)
 -- Mantém o player sempre na posição válida
--- Marcelo28hd
+-- 
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
