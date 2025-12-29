@@ -1,0 +1,80 @@
+-- 🔒 ANTI TELEPORT FULL (Persistente após morte / reset)
+-- Mantém o player sempre na posição válida
+-- Marcelo28hd
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local LocalPlayer = Players.LocalPlayer
+
+-- CONFIGURAÇÕES
+local MAX_DISTANCE = 2       -- distância máxima permitida por frame (anti TP)
+local CHECK_DELAY = 0         -- 0 = checagem todo frame
+local ENABLE_WARN = true
+
+-- ESTADO
+local Character
+local HRP
+local lastSafeCFrame
+local heartbeatConn
+
+-- Função de log
+local function log(...)
+    if ENABLE_WARN then
+        warn("🛡️ [ANTI-TP]", ...)
+    end
+end
+
+-- Limpa conexão antiga
+local function disconnect()
+    if heartbeatConn then
+        heartbeatConn:Disconnect()
+        heartbeatConn = nil
+    end
+end
+
+-- Inicializa proteção
+local function startProtection(char)
+    disconnect()
+
+    Character = char
+    HRP = char:WaitForChild("HumanoidRootPart", 10)
+    if not HRP then
+        log("HumanoidRootPart não encontrado.")
+        return
+    end
+
+    lastSafeCFrame = HRP.CFrame
+    log("Proteção ativada.")
+
+    heartbeatConn = RunService.Heartbeat:Connect(function()
+        if not HRP or not HRP.Parent then return end
+
+        local currentCFrame = HRP.CFrame
+        local dist = (currentCFrame.Position - lastSafeCFrame.Position).Magnitude
+
+        -- DETECTOU TP FORÇADO
+        if dist > MAX_DISTANCE then
+            HRP.CFrame = lastSafeCFrame
+            HRP.AssemblyLinearVelocity = Vector3.zero
+            HRP.AssemblyAngularVelocity = Vector3.zero
+            log("Teleport bloqueado | Distância:", math.floor(dist))
+        else
+            -- Atualiza posição válida
+            lastSafeCFrame = currentCFrame
+        end
+    end)
+end
+
+-- Sempre reaplicar após morrer / resetar
+LocalPlayer.CharacterAdded:Connect(function(char)
+    task.wait(0.2)
+    startProtection(char)
+end)
+
+-- Caso já esteja vivo
+if LocalPlayer.Character then
+    startProtection(LocalPlayer.Character)
+end
+
+log("ANTI-TP FULL carregado com sucesso.")
